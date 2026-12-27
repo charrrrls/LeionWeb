@@ -3,9 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "build": "chmod +x build-bilingual.sh && ./build-bilingual.sh",
+    "build": "bash build-bilingual.sh",
     "build:single": "hexo generate",
-    "build:bilingual": "chmod +x build-bilingual.sh && ./build-bilingual.sh",
+    "build:bilingual": "npm run build",
+    "test": "npm run build && node tools/check-home.js && node tools/check-gallery.js",
     "clean": "hexo clean",
     "deploy": "hexo deploy",
     "server": "hexo server",

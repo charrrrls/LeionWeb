@@ -51,7 +51,7 @@ if (theme.pwa && theme.pwa.enable)
 
 //- main css
 link(rel='stylesheet', href=url_for(theme.asset.main_css))
-if page.type === 'gallery'
+if homeArtwork || page.type === 'gallery'
   link(rel='stylesheet' href=url_for(theme.asset.fontawesome) media='print' onload="this.onload=null;this.media='all'")
   noscript
     link(rel='stylesheet' href=url_for(theme.asset.fontawesome))

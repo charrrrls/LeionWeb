@@ -1,0 +1,49 @@
+// One fixed image serves the hero and the translucent cards below it.
+#web_bg.home-art
+  inset: 0
+  display: block
+  background: #574840
+  animation: none
+  pointer-events: none
+
+  &:before
+    display: none
+
+  img
+    display: block
+    width: 100%
+    height: 100%
+    object-fit: cover
+    object-position: 50% 23%
+    filter: none
+
+// Shade the text and the article list separately so the painting stays bright.
+#web_bg.home-art ~ #body-wrap
+  background: linear-gradient(transparent $index_top_img_height, rgba(255,255,255,.28) $index_top_img_height)
+
+  #page-header.full_page
+    --caption-y: 38%
+    background: transparent
+
+    @media (max-aspect-ratio: 3/5)
+      --caption-y: 30%
+
+      #site-info
+        top: 24%
+
+    &:before
+      background: radial-gradient(ellipse 49% 29% at 50% var(--caption-y), rgba(23,14,19,.55), transparent),
+                  linear-gradient(rgba(19,13,20,.46), rgba(19,13,20,.05) 24%, rgba(19,13,20,.06) 77%, rgba(19,13,20,.32))
+
+    #site-title,
+    #site-subtitle,
+    .social-icon,
+    .scroll-down-effects
+      color: #fff
+      text-shadow: 0 1px 5px rgba(18,10,10,.7)
+
+    .social-icon i
+      color: inherit !important
+
+[data-theme='dark'] #web_bg.home-art ~ #body-wrap
+  background: linear-gradient(transparent $index_top_img_height, rgba(8,8,12,.68) $index_top_img_height)

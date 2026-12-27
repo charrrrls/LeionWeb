@@ -83,10 +83,40 @@ pagination_dir: page
 include:
 exclude:
 ignore:
+  - "**/source/img/home/**"  # 两个语言版本使用相同的根目录图片
   - "**/*-zh.md"    # 忽略中文文件，只生成英文版本
 
 # Extensions
 theme: butterfly
+
+# 仅在此处配置本语言的菜单和文案，共享设置见 _config.butterfly.yml。
+theme_config:
+  menu:
+    Home: / || fas fa-home
+    Articles:
+      Archives: /archives/ || fas fa-archive
+      Tags: /tags/ || fas fa-tags
+      Categories: /categories/ || fas fa-folder-open
+    Gallery: /gallery/ || fas fa-images
+    Random Gallery: /random-gallery/ || fas fa-random
+    Links: /links/ || fas fa-link
+    Language || fas fa-language:
+      English: / || fas fa-globe
+      中文: /../ || fas fa-home
+  subtitle:
+    sub:
+      - 'Welcome to LeionWeb Tech Blog 💻'
+      - 'Sharing Frontend Development Insights 🚀'
+      - 'Recording Programming Learning Journey 📝'
+      - 'Exploring Infinite Possibilities of Technology ✨'
+  aside:
+    card_announcement:
+      content: Welcome to Leion's Tech Blog
+  search:
+    placeholder: "Search Git commands, frontend tech..."
+  twikoo:
+    option:
+      placeholder: 'Welcome to share your thoughts here~ ✨'
 
 # Algolia搜索配置
 algolia:

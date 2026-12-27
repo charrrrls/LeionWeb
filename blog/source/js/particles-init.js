@@ -1,155 +1,120 @@
 /**
  * LeionWeb 粒子背景初始化器
- * 轻量级粒子特效系统
  */
 
-class ParticlesManager {
+window.ParticlesManager = class ParticlesManager {
     constructor() {
         this.particlesContainer = null;
-        this.isInitialized = false;
-        
-        console.log('🌟 LeionWeb 粒子系统启动中...');
+        this.instance = null;
         this.init();
     }
-    
-    /**
-     * 初始化粒子系统
-     */
+
     init() {
-        // 检查是否在移动设备上，移动设备不启用粒子效果
-        if (this.isMobile()) {
-            console.log('📱 移动设备检测到，跳过粒子效果');
-            return;
-        }
-        
-        // 等待页面加载完成
+        if (this.events && !this.events.signal.aborted) return;
+        this.events = new AbortController();
+        const schedule = () => {
+            if (this.isMobile() || document.querySelector('#body-wrap.type-gallery')) return;
+            // 合并原来的两次延时，首屏加载完成后再启动。
+            this.startTimer = setTimeout(() => this.initializeParticles(), 1500);
+        };
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', () => this.createParticlesContainer());
+            document.addEventListener('DOMContentLoaded', schedule, { once: true, signal: this.events.signal });
         } else {
-            this.createParticlesContainer();
+            schedule();
         }
     }
-    
-    /**
-     * 创建粒子容器
-     */
-    createParticlesContainer() {
-        if (document.querySelector('#body-wrap.type-gallery')) return;
-        // 创建粒子容器元素
-        this.particlesContainer = document.createElement('div');
-        this.particlesContainer.id = 'particles-js';
-        this.particlesContainer.style.cssText = `
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: -1;
-            opacity: 0.6;
-        `;
-        
-        // 插入到页面最底层
-        document.body.insertBefore(this.particlesContainer, document.body.firstChild);
-        
-        // 延迟初始化，确保所有资源加载完成
-        setTimeout(() => this.initializeParticles(), 1000);
-    }
-    
-    /**
-     * 初始化 particles.js
-     */
-    initializeParticles() {
-        if (typeof particlesJS === 'undefined') {
-            console.warn('⚠️ particles.js 库未加载，跳过粒子效果');
-            return;
-        }
-        
-        if (typeof window.particlesConfig === 'undefined') {
-            console.warn('⚠️ 粒子配置未加载，跳过粒子效果');
-            return;
-        }
-        
-        try {
-            particlesJS('particles-js', window.particlesConfig);
-            this.isInitialized = true;
-            console.log('✨ 粒子背景效果初始化成功！');
-            
-            // 添加页面可见性控制
-            this.setupVisibilityControl();
-        } catch (error) {
-            console.error('❌ 粒子系统初始化失败:', error);
-        }
-    }
-    
-    /**
-     * 设置页面可见性控制
-     */
-    setupVisibilityControl() {
-        document.addEventListener('visibilitychange', () => {
-            if (this.particlesContainer) {
-                if (document.hidden) {
-                    this.particlesContainer.style.display = 'none';
-                } else {
-                    this.particlesContainer.style.display = 'block';
-                }
-            }
-        });
-    }
-    
-    /**
-     * 检查是否为移动设备
-     */
+
     isMobile() {
         return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
-               window.innerWidth <= 768;
+            window.innerWidth <= 768;
     }
-    
-    /**
-     * 销毁粒子效果
-     */
-    destroy() {
-        if (this.particlesContainer && this.particlesContainer.parentNode) {
-            this.particlesContainer.parentNode.removeChild(this.particlesContainer);
-            this.particlesContainer = null;
-            this.isInitialized = false;
-            console.log('🗑️ 粒子效果已销毁');
+
+    initializeParticles() {
+        if (this.events.signal.aborted || this.particlesContainer || this.isMobile() ||
+            document.querySelector('#body-wrap.type-gallery, #particles-js')) return;
+        const config = window.particlesConfig;
+        if (!window.particlesJS || !config) return;
+
+        const container = document.createElement('div');
+        container.id = 'particles-js';
+        container.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:0.6';
+        document.body.prepend(container);
+        this.particlesContainer = container;
+        try {
+            // particles.js 2 会给 window 绑定不可移除的匿名 resize 回调，改由实例管理。
+            const { interactivity } = config;
+            window.particlesJS(container.id, {
+                ...config,
+                interactivity: {
+                    ...interactivity,
+                    events: { ...interactivity.events, resize: false }
+                }
+            });
+            this.instance = window.pJSDom.find(item => item.pJS.canvas.el.parentNode === container);
+            if (!this.instance) throw new Error('未找到背景粒子实例');
+
+            const { signal } = this.events;
+            if (interactivity.events.resize) {
+                window.addEventListener('resize', () => this.resize(), { signal });
+            }
+            document.addEventListener('visibilitychange', () => this.syncVisibility(), { signal });
+            this.syncVisibility();
+        } catch (error) {
+            this.destroy();
+            console.error('背景粒子初始化失败', error);
         }
     }
-    
-    /**
-     * 获取粒子系统状态
-     */
+
+    resize() {
+        const { fn, particles } = this.instance.pJS;
+        fn.retinaInit();
+        fn.canvasSize();
+        if (!particles.move.enable) {
+            fn.particlesEmpty();
+            fn.particlesCreate();
+            fn.particlesDraw();
+        }
+        fn.vendors.densityAutoParticles();
+    }
+
+    syncVisibility() {
+        const { fn, particles } = this.instance.pJS;
+        if (document.hidden) {
+            cancelAnimationFrame(fn.drawAnimFrame);
+            fn.drawAnimFrame = null;
+        } else if (fn.drawAnimFrame == null && particles.move.enable) {
+            fn.vendors.draw();
+        }
+    }
+
+    destroy() {
+        clearTimeout(this.startTimer);
+        this.events.abort();
+        if (this.instance) {
+            // 内置 destroypJS 会清空全局 pJSDom，这里只释放自己的实例。
+            const { fn, tmp } = this.instance.pJS;
+            cancelAnimationFrame(fn.drawAnimFrame);
+            cancelAnimationFrame(tmp.checkAnimFrame);
+            const index = window.pJSDom.indexOf(this.instance);
+            if (index !== -1) window.pJSDom.splice(index, 1);
+            this.instance = null;
+        }
+        this.particlesContainer?.remove();
+        this.particlesContainer = null;
+    }
+
     getStatus() {
         return {
-            initialized: this.isInitialized,
+            initialized: !!this.instance,
             containerExists: !!this.particlesContainer,
             isMobile: this.isMobile()
         };
     }
+};
+
+if (!window.particlesManager) {
+    window.particlesManager = new window.ParticlesManager();
 }
 
-// 页面加载完成后初始化粒子系统
-document.addEventListener('DOMContentLoaded', function() {
-    console.log('📄 DOM加载完成，准备初始化粒子系统');
-    // 延迟初始化，确保其他脚本先加载
-    setTimeout(() => {
-        window.particlesManager = new ParticlesManager();
-        
-        // 暴露控制方法到全局
-        window.destroyParticles = () => window.particlesManager.destroy();
-        window.getParticlesStatus = () => window.particlesManager.getStatus();
-        
-        console.log('💡 提示: 在控制台输入 getParticlesStatus() 查看粒子系统状态');
-        console.log('💡 提示: 在控制台输入 destroyParticles() 可销毁粒子效果');
-    }, 500);
-});
-
-// 如果页面已经加载完成，立即初始化
-if (document.readyState !== 'loading') {
-    setTimeout(() => {
-        window.particlesManager = new ParticlesManager();
-        window.destroyParticles = () => window.particlesManager.destroy();
-        window.getParticlesStatus = () => window.particlesManager.getStatus();
-    }, 500);
-}
+window.destroyParticles = () => window.particlesManager.destroy();
+window.getParticlesStatus = () => window.particlesManager.getStatus();

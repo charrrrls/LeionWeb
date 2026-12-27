@@ -4,14 +4,14 @@
  * Author: Leion
  */
 
-class MouseParticleTracker {
+window.MouseParticleTracker = class MouseParticleTracker {
     constructor(options = {}) {
         this.options = {
-            particleCount: options.particleCount || 20, // 恢复到20个粒子
-            orbitRadius: options.orbitRadius || 50,
-            speed: options.speed || 0.02,
-            autoColor: options.autoColor || true,
-            colors: options.colors || ['#2D8CF0', '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57'],
+            particleCount: 20,
+            orbitRadius: 50,
+            speed: 0.02,
+            autoColor: true,
+            colors: ['#2D8CF0', '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57'],
             ...options
         };
         
@@ -26,15 +26,10 @@ class MouseParticleTracker {
         
         // 性能优化变量 - 移除帧节流以提升流畅度
         this.lastFrameTime = 0;
-        this.offscreenCanvas = null;
         this.isLowPerformance = this.detectPerformance();
         
         // 动画缓动系统
         this.easing = {
-            // 四次方缓出函数 - 更自然的减速效果
-            easeOutQuart: (t) => 1 - Math.pow(1 - t, 4),
-            // 三次方缓入缓出 - 平滑的加速减速
-            easeInOutCubic: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
             // 弹性缓出 - 自然的弹性效果
             easeOutElastic: (t) => {
                 if (t === 0 || t === 1) return t;
@@ -140,60 +135,40 @@ class MouseParticleTracker {
     }
     
     bindEvents() {
-        // 鼠标移动事件
-        document.addEventListener('mousemove', (e) => {
-            this.mouse.x = e.clientX;
-            this.mouse.y = e.clientY;
-        });
-        
-        // 鼠标按下事件 - 增大轨道半径并分散
-        document.addEventListener('mousedown', () => {
+        this.events = new AbortController();
+        const { signal } = this.events;
+        const move = ({ clientX, clientY }) => {
+            this.mouse.x = clientX;
+            this.mouse.y = clientY;
+        };
+        const press = () => {
             this.isMousePressed = true;
-            this.targetRadius = 2.5; // 增大分散倍数
-        });
-        
-        // 鼠标释放事件 - 启动平滑回归动画
-        document.addEventListener('mouseup', () => {
+            this.targetRadius = 2.5;
+        };
+        const release = () => {
             this.isMousePressed = false;
             this.targetRadius = 1;
-            
-            // 为每个粒子启动回归动画
             this.startReturnAnimation();
-        });
-        
-        // 窗口大小改变
-        window.addEventListener('resize', () => {
-            this.resize();
-        });
-        
-        // 触摸事件支持
-        document.addEventListener('touchstart', (e) => {
-            if (e.touches.length === 1) {
-                e.preventDefault();
-                this.mouse.x = e.touches[0].pageX;
-                this.mouse.y = e.touches[0].pageY;
-                this.isMousePressed = true;
-                this.targetRadius = 2.5;
-            }
-        });
-        
-        document.addEventListener('touchmove', (e) => {
-            if (e.touches.length === 1) {
-                e.preventDefault();
-                this.mouse.x = e.touches[0].pageX;
-                this.mouse.y = e.touches[0].pageY;
-            }
-        });
-        
-        document.addEventListener('touchend', () => {
-            this.isMousePressed = false;
-            this.targetRadius = 1;
-            
-            // 为每个粒子启动回归动画
-            this.startReturnAnimation();
-        });
+        };
+
+        document.addEventListener('mousemove', move, { signal });
+        document.addEventListener('mousedown', press, { signal });
+        document.addEventListener('mouseup', release, { signal });
+        window.addEventListener('resize', () => this.resize(), { signal });
+
+        // 触控笔记本仍支持单指跟随，使用与固定画布一致的视口坐标。
+        document.addEventListener('touchstart', ({ touches }) => {
+            if (touches.length !== 1) return;
+            move(touches[0]);
+            press();
+        }, { signal, passive: true });
+        document.addEventListener('touchmove', ({ touches }) => {
+            if (touches.length === 1) move(touches[0]);
+        }, { signal, passive: true });
+        document.addEventListener('touchend', release, { signal });
+        document.addEventListener('touchcancel', release, { signal });
     }
-    
+
     // 启动粒子回归动画
     startReturnAnimation() {
         const currentTime = performance.now();
@@ -229,7 +204,6 @@ class MouseParticleTracker {
         this.lastFrameTime = currentTime;
         
         // 优化半径倍数更新 - 使用更平滑的缓动
-        const radiusEasing = this.easing.easeInOutCubic;
         if (this.isMousePressed) {
             const lerpSpeed = 0.08 * (deltaTime / 16.67); // 基于时间的插值
             this.radiusMultiplier += lerpSpeed * (this.targetRadius - this.radiusMultiplier);
@@ -438,24 +412,22 @@ class MouseParticleTracker {
     }
     
     startAnimation() {
-        const animate = (currentTime) => {
-            // 移除性能节流，让动画保持60fps流畅度
+        if (this.animationId !== null) return;
+        const animate = () => {
             this.updateParticles();
             this.drawParticles();
             this.animationId = requestAnimationFrame(animate);
         };
-        animate(performance.now());
+        animate();
     }
     
     destroy() {
-        if (this.animationId) {
-            cancelAnimationFrame(this.animationId);
-        }
-        if (this.canvas && this.canvas.parentNode) {
-            this.canvas.parentNode.removeChild(this.canvas);
-        }
+        this.events.abort();
+        if (this.animationId !== null) cancelAnimationFrame(this.animationId);
+        this.animationId = null;
+        this.canvas.remove();
     }
-    
+
     // 动态调整粒子数量
     setParticleCount(count) {
         this.options.particleCount = count;
@@ -469,7 +441,4 @@ class MouseParticleTracker {
             particle.orbit = (radius * 0.5) + (radius * 1.8 * (index / this.options.particleCount));
         });
     }
-}
-
-// 导出类
-window.MouseParticleTracker = MouseParticleTracker;
+};

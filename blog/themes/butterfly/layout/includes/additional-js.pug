@@ -36,6 +36,16 @@ div
     if theme.pjax.enable || (globalPageType !== 'post' && page.aside !== false)
       != partial("includes/third-party/newest-comments/index", {}, { cache: true })
 
+  if page.type !== 'gallery'
+    if globalPageType !== 'home'
+      script(defer src='/js/smart-background.js')
+    script(defer src='/js/mouse-fireworks.js')
+    script(defer src='/js/mouse-particle-tracker.js')
+    script(defer src='/js/mouse-effects-controller.js')
+    script(defer src='https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js')
+    script(defer src='/js/particles-config.js')
+    script(defer src='/js/particles-init.js')
+
   != fragment_cache('injectBottom', function(){return injectHtml(theme.inject.bottom)})
 
   != partial("includes/third-party/effect", {}, { cache: true })

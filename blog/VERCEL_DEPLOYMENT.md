@@ -27,9 +27,9 @@ blog/
 ├── vercel.json            # Vercel部署配置
 ├── _config.yml            # Hexo中文站点配置
 ├── config-en.yml          # Hexo英文站点配置
+├── _config.butterfly.yml  # 共享主题设置，语言差异在各站点的 theme_config
 ├── themes/
-│   ├── butterfly/         # 中文主题
-│   └── butterfly-en/      # 英文主题
+│   └── butterfly/         # 中英文共用主题
 └── source/
     ├── _data/
     │   ├── link.yml       # 中文友链数据
@@ -48,6 +48,8 @@ Vercel部署时会自动执行：
    - `hexo clean` - 清理缓存
    - `hexo generate` - 生成中文站点 (public/)
    - `hexo generate --config config-en.yml` - 生成英文站点 (public/en/)
+
+在 `blog/` 目录运行 `npm test` 可重新构建两种语言的页面，并检查首页图片、语言导航和相册。首页的 AVIF 和 WebP 文件保存在 `source/img/home/`，两种语言共用根目录下的图片。
 
 ### 5. 访问地址
 

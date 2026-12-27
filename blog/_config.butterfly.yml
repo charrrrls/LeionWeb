@@ -17,18 +17,7 @@ nav:
   # 是否固定导航栏
   fixed: false
 
-menu:
-  首页: / || fas fa-home
-  文章管理:
-    归档: /archives/ || fas fa-archive
-    标签: /tags/ || fas fa-tags
-    分类: /categories/ || fas fa-folder-open
-  图库: /gallery/ || fas fa-images
-  随机图片: /random-gallery/ || fas fa-random
-  友链: /links/ || fas fa-link
-  语言 || fas fa-language:
-    English: /en/ || fas fa-globe
-    中文: / || fas fa-home
+# 两种语言的菜单分别由站点的 theme_config.menu 提供。
 
 # --------------------------------------
 # 代码块设置
@@ -72,8 +61,15 @@ disable_top_img: false
 # 如果页面横幅未设置，将显示默认横幅图片
 default_top_img: https://t.mwm.moe/pc
 
-# 首页的横幅图片
-index_img: https://t.mwm.moe/pc
+# 首页固定背景。竖屏只传输居中可见区域，横屏按 cover 所需宽度和像素密度选择。
+index_img: /img/home/fresco.webp
+index_img_sources:
+  - type: image/avif
+    media: "(max-aspect-ratio: 3/5)"
+    srcset: /img/home/fresco-portrait.avif
+  - type: image/avif
+    sizes: "(min-aspect-ratio: 1000/819) 100vw, 122.1vh"
+    srcset: /img/home/fresco-1440.avif 1440w, /img/home/fresco-2000.avif 2000w
 
 # 归档页面的横幅图片
 archive_img: https://t.mwm.moe/pc
@@ -97,8 +93,7 @@ category_per_img:
 # 页脚的背景图片
 footer_img: false
 
-# 网站背景 - 智能随机背景系统  
-# 将使用 /js/smart-background.js 进行权重随机选择
+# 普通内页背景，首页和图库不参与随机切换。
 background: https://t.mwm.moe/pc
 
 cover:
@@ -154,7 +149,7 @@ post_meta:
 # 首页顶部图片设置
 # 默认: 顶部图片 - 全屏，站点信息 - 居中
 # 站点信息的位置，例如: 300px/300em/300rem/10%
-index_site_info_top:
+index_site_info_top: 32%
 # 顶部图片的高度，例如: 300px/300em/300rem
 index_top_img_height:
 
@@ -174,12 +169,7 @@ subtitle:
   # 2 - https://api.aa1.cn/doc/yiyan.html
   # 3 - jinrishici.com
   source: 1
-  # 如果关闭打字机效果，副标题将只显示sub的第一行
-  sub:
-    - '欢迎来到LeionWeb技术博客 💻'
-    - '分享前端开发心得 🚀'
-    - '记录编程学习之路 📝'
-    - '探索技术的无限可能 ✨'
+  # 文案由各语言的 theme_config.subtitle.sub 提供。
 
 # 首页文章布局
 # 1: 封面在左，信息在右
@@ -1005,16 +995,6 @@ inject:
   head:
     - <link rel="stylesheet" href="/css/custom.css">
   bottom:
-    # LeionWeb 智能随机背景系统 🎨
-    - <script src="/js/smart-background.js"></script>
-    # LeionWeb 鼠标特效系统
-    - <script src="/js/mouse-fireworks.js"></script>
-    - <script src="/js/mouse-particle-tracker.js"></script>
-    - <script src="/js/mouse-effects-controller.js"></script>
-    # LeionWeb 粒子背景系统 ✨
-    - <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
-    - <script src="/js/particles-config.js"></script>
-    - <script src="/js/particles-init.js"></script>
     # Vercel Speed Insights
     - <script defer src="/_vercel/speed-insights/script.js"></script>
 

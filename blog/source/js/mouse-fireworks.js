@@ -4,14 +4,14 @@
  * Author: Leion
  */
 
-class MouseFireworksEffect {
+window.MouseFireworksEffect = class MouseFireworksEffect {
     constructor(options = {}) {
         this.options = {
-            particleCount: options.particleCount || 30,
-            colors: options.colors || ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3', '#54a0ff'],
-            gravity: options.gravity || 0.1,
-            friction: options.friction || 0.98,
-            autoColor: options.autoColor || true,
+            particleCount: 30,
+            colors: ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3', '#54a0ff'],
+            gravity: 0.1,
+            friction: 0.98,
+            autoColor: true,
             ...options
         };
         
@@ -27,7 +27,6 @@ class MouseFireworksEffect {
     init() {
         this.createCanvas();
         this.bindEvents();
-        this.startAnimation();
     }
     
     createCanvas() {
@@ -55,15 +54,12 @@ class MouseFireworksEffect {
     }
     
     bindEvents() {
-        // 点击事件 - 创建烟花
+        this.events = new AbortController();
+        const { signal } = this.events;
         document.addEventListener('click', (e) => {
             this.createFirework(e.clientX, e.clientY);
-        });
-        
-        // 窗口大小改变
-        window.addEventListener('resize', () => {
-            this.resize();
-        });
+        }, { signal });
+        window.addEventListener('resize', () => this.resize(), { signal });
     }
     
     createFirework(x, y) {
@@ -104,6 +100,7 @@ class MouseFireworksEffect {
         }
         
         this.fireworks.push(firework);
+        this.startAnimation();
     }
     
     getParticleColor() {
@@ -192,23 +189,21 @@ class MouseFireworksEffect {
     }
     
     startAnimation() {
+        if (this.animationId !== null) return;
         const animate = () => {
             this.updateFireworks();
+            // 最后一帧仍需清除画布，此后等下次点击再启动。
             this.drawFireworks();
-            this.animationId = requestAnimationFrame(animate);
+            this.animationId = this.fireworks.length ? requestAnimationFrame(animate) : null;
         };
-        animate();
+        this.animationId = requestAnimationFrame(animate);
     }
-    
-    destroy() {
-        if (this.animationId) {
-            cancelAnimationFrame(this.animationId);
-        }
-        if (this.canvas && this.canvas.parentNode) {
-            this.canvas.parentNode.removeChild(this.canvas);
-        }
-    }
-}
 
-// 导出类
-window.MouseFireworksEffect = MouseFireworksEffect;
+    destroy() {
+        this.events.abort();
+        if (this.animationId !== null) cancelAnimationFrame(this.animationId);
+        this.animationId = null;
+        this.fireworks.length = 0;
+        this.canvas.remove();
+    }
+};

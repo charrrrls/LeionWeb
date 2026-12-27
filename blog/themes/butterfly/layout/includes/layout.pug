@@ -1,4 +1,5 @@
 - var globalPageType = getPageType(page, is_home)
+- const homeArtwork = globalPageType === 'home' && !theme.disable_top_img && page.top_img !== false && theme.index_img && theme.index_img_sources
 - var htmlClassHideAside = theme.aside.enable && theme.aside.hide ? 'hide-aside' : ''
 - page.aside = globalPageType === 'archive' ? theme.aside.display.archive: globalPageType === 'category' ? theme.aside.display.category : globalPageType === 'tag' ? theme.aside.display.tag : page.aside
 - var hideAside = !theme.aside.enable || page.aside === false ? 'hide-aside' : ''
@@ -12,7 +13,12 @@ html(lang=config.language data-theme=theme.display_mode class=htmlClassHideAside
   body
     !=partial('includes/loading/index', {}, {cache: true})
 
-    if theme.background && page.type !== 'gallery'
+    if homeArtwork
+      picture#web_bg.home-art(aria-hidden='true')
+        each candidate in theme.index_img_sources
+          source&attributes(candidate)
+        img(src=theme.index_img alt='' loading='eager' fetchpriority='high')
+    else if theme.background && page.type !== 'gallery'
       #web_bg(style=getBgPath(theme.background))
 
     !=partial('includes/sidebar', {}, {cache: true})

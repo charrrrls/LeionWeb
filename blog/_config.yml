@@ -88,6 +88,27 @@ ignore:
 # Extensions
 theme: butterfly
 
+# 仅在此处配置本语言的菜单和文案，共享设置见 _config.butterfly.yml。
+theme_config:
+  menu:
+    首页: / || fas fa-home
+    文章管理:
+      归档: /archives/ || fas fa-archive
+      标签: /tags/ || fas fa-tags
+      分类: /categories/ || fas fa-folder-open
+    图库: /gallery/ || fas fa-images
+    随机图片: /random-gallery/ || fas fa-random
+    友链: /links/ || fas fa-link
+    语言 || fas fa-language:
+      English: /en/ || fas fa-globe
+      中文: / || fas fa-home
+  subtitle:
+    sub:
+      - '欢迎来到LeionWeb技术博客 💻'
+      - '分享前端开发心得 🚀'
+      - '记录编程学习之路 📝'
+      - '探索技术的无限可能 ✨'
+
 # Algolia搜索配置
 algolia:
   applicationID: '5INFST4F2A'
